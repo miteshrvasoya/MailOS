@@ -6,7 +6,7 @@ from googleapiclient.discovery import build
 from sqlmodel import Session, select
 from app.models.user import User
 from app.models.google_credential import GoogleCredential
-from app.models.gmail_label import GmailLabel
+from app.models.mail_label import MailLabel
 from app.core.config import settings
 from app.services.mail_provider import MailProvider, HistoryExpiredError
 import logging
@@ -175,9 +175,9 @@ class GmailService(MailProvider):
                 # Check how many of these are already in the database
                 existing_count = 0
                 if batch_ids:
-                    stmt = select(EmailInsight.gmail_message_id).where(
+                    stmt = select(EmailInsight.provider_message_id).where(
                         EmailInsight.user_id == self.user.id,
-                        EmailInsight.gmail_message_id.in_(batch_ids)
+                        EmailInsight.provider_message_id.in_(batch_ids)
                     )
                     existing_msgs = self.db.exec(stmt).all()
                     existing_set = set(existing_msgs)
@@ -211,7 +211,7 @@ class GmailService(MailProvider):
         """
         Check if a label exists in Gmail. If not, create it.
         Optionally assigns a random color if user.enable_label_colors is True.
-        Return the gmail_label_id.
+        Return the provider_label_id.
         Requires 'https://www.googleapis.com/auth/gmail.modify' scope.
         """
         try:
@@ -253,14 +253,14 @@ class GmailService(MailProvider):
             logger.error(f"GmailService: Failed to ensure label '{name}': {e}")
             raise e
 
-    def _cache_label_in_db(self, name: str, gmail_id: str):
+    def _cache_label_in_db(self, name: str, provider_label_id: str):
         # Check if already in DB
-        existing = self.db.exec(select(GmailLabel).where(GmailLabel.user_id == self.user.id, GmailLabel.gmail_id == gmail_id)).first()
+        existing = self.db.exec(select(MailLabel).where(MailLabel.user_id == self.user.id, MailLabel.provider_label_id == provider_label_id)).first()
         if not existing:
-            new_label = GmailLabel(
+            new_label = MailLabel(
                 user_id=self.user.id,
                 name=name,
-                gmail_id=gmail_id
+                provider_label_id=provider_label_id
             )
             self.db.add(new_label)
             self.db.commit()
@@ -296,9 +296,9 @@ class GmailService(MailProvider):
 
                         # Update local DB cache
                         db_label = self.db.exec(
-                            select(GmailLabel).where(
-                                GmailLabel.user_id == self.user.id,
-                                GmailLabel.gmail_id == label['id']
+                            select(MailLabel).where(
+                                MailLabel.user_id == self.user.id,
+                                MailLabel.provider_label_id == label['id']
                             )
                         ).first()
                         if db_label:
@@ -323,9 +323,9 @@ class GmailService(MailProvider):
                             body={"name": new_prefix}
                         ).execute()
                         db_label = self.db.exec(
-                            select(GmailLabel).where(
-                                GmailLabel.user_id == self.user.id,
-                                GmailLabel.gmail_id == label['id']
+                            select(MailLabel).where(
+                                MailLabel.user_id == self.user.id,
+                                MailLabel.provider_label_id == label['id']
                             )
                         ).first()
                         if db_label:
@@ -345,7 +345,7 @@ class GmailService(MailProvider):
 
         return {"renamed": renamed, "failed": failed, "details": details}
 
-    def apply_label(self, gmail_message_id: str, gmail_label_id: str):
+    def apply_label(self, provider_message_id: str, provider_label_id: str):
         """
         Apply a label to a message.
         Requires 'https://www.googleapis.com/auth/gmail.modify' scope.
@@ -354,14 +354,14 @@ class GmailService(MailProvider):
         try:
             service = self._get_service()
             body = {
-                "addLabelIds": [gmail_label_id]
+                "addLabelIds": [provider_label_id]
             }
-            service.users().messages().modify(userId='me', id=gmail_message_id, body=body).execute()
-            logger.info(f"GmailService: Applied label {gmail_label_id} to message {gmail_message_id}")
-            print(f"Applied label {gmail_label_id} to message {gmail_message_id}")
+            service.users().messages().modify(userId='me', id=provider_message_id, body=body).execute()
+            logger.info(f"GmailService: Applied label {provider_label_id} to message {provider_message_id}")
+            print(f"Applied label {provider_label_id} to message {provider_message_id}")
         except Exception as e:
             print(f"Failed to apply label: {e}")
-            logger.error(f"GmailService: Failed to apply label {gmail_label_id} to {gmail_message_id}: {e}")
+            logger.error(f"GmailService: Failed to apply label {provider_label_id} to {provider_message_id}: {e}")
             raise e
 
     def _parse_message(self, full_msg: Dict[str, Any]) -> Dict[str, Any]:
@@ -382,7 +382,7 @@ class GmailService(MailProvider):
         snippet = full_msg.get('snippet', '')
 
         return {
-            "gmail_message_id": full_msg['id'],
+            "provider_message_id": full_msg['id'],
             "thread_id": full_msg['threadId'],
             "subject": subject,
             "sender": sender,

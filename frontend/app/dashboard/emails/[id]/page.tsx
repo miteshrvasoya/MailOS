@@ -17,7 +17,7 @@ import { PageLoader } from '@/components/ui/page-loader'
 interface EmailInsight {
   id: string
   user_id: string
-  gmail_message_id: string
+  provider_message_id: string
   thread_id: string | null
   sender: string
   subject: string | null
@@ -167,7 +167,7 @@ export default function EmailDetailPage() {
 
   const handleOpenInGmail = () => {
     if (!email || !user?.email) return
-    const gmailUrl = `https://mail.google.com/mail/u/${user.email}/#all/${email.gmail_message_id}`
+    const gmailUrl = `https://mail.google.com/mail/u/${user.email}/#all/${email.provider_message_id}`
     window.open(gmailUrl, '_blank')
   }
 
@@ -390,7 +390,7 @@ export default function EmailDetailPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div className="flex justify-between p-3 rounded-lg bg-secondary/20">
                 <span className="text-muted-foreground">Gmail ID</span>
-                <span className="font-mono text-xs truncate max-w-[200px]">{email.gmail_message_id}</span>
+                <span className="font-mono text-xs truncate max-w-[200px]">{email.provider_message_id}</span>
               </div>
               {email.thread_id && (
                 <div className="flex justify-between p-3 rounded-lg bg-secondary/20">

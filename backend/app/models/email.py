@@ -13,7 +13,7 @@ class EmailInsight(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True, index=True)
     user_id: uuid.UUID = Field(foreign_key="user.id")
     
-    gmail_message_id: str = Field(index=True)
+    provider_message_id: str = Field(index=True)
     thread_id: Optional[str] = None
     
     sender: str

@@ -99,10 +99,10 @@ def approve_action(
     try:
         service = get_provider(current_user, db)
         label_name = f"{current_user.label_prefix}/{action.suggested_label}"
-        gmail_label_id = service.ensure_label(label_name)
+        provider_label_id = service.ensure_label(label_name)
 
-        if action.email and action.email.gmail_message_id:
-            service.apply_label(action.email.gmail_message_id, gmail_label_id)
+        if action.email and action.email.provider_message_id:
+            service.apply_label(action.email.provider_message_id, provider_label_id)
             
         # Update Insight Category too
         if action.email:
@@ -252,11 +252,11 @@ def bulk_approve(
         try:
             service = get_provider(user, db)
             label_name = f"{user.label_prefix}/{action.suggested_label}"
-            gmail_label_id = service.ensure_label(label_name)
+            provider_label_id = service.ensure_label(label_name)
 
             email = action.email
-            if email and email.gmail_message_id:
-                service.apply_label(email.gmail_message_id, gmail_label_id)
+            if email and email.provider_message_id:
+                service.apply_label(email.provider_message_id, provider_label_id)
 
             action.status = "approved"
             action.updated_at = datetime.utcnow()

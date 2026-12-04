@@ -18,7 +18,7 @@ class EmailAction(SQLModel, table=True):
     
     status: str = Field(default="pending") # pending, approved, rejected, auto_applied
     
-    gmail_label_id: Optional[str] = None # ID of the label in Gmail if applied
+    provider_label_id: Optional[str] = None # ID of the label in Gmail if applied
     
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)

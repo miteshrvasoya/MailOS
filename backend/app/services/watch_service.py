@@ -62,8 +62,8 @@ def start_gmail_watch(user: User, db: Session) -> dict:
             )
             db.add(new_watch)
 
-        # Also update user.last_history_id for consistency with sync_worker
-        user.last_history_id = history_id
+        # Also update user.sync_cursor for consistency with sync_worker
+        user.sync_cursor = history_id
         db.add(user)
         db.commit()
 

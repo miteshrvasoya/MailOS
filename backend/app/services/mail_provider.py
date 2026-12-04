@@ -10,9 +10,7 @@ Adding a provider (Outlook / Microsoft Graph, IMAP, ...):
   2. Register it in `_PROVIDERS` below.
 
 Conventions every provider must follow:
-  * Fetched messages are dicts with the keys: gmail_message_id (the provider's
-    message id; the key keeps its legacy name until the DB column is renamed),
-    thread_id, subject, sender, sent_at, snippet, body.
+  * Fetched messages are dicts with the keys: provider_message_id, thread_id, subject, sender, sent_at, snippet, body.
   * A "label" is the provider's closest equivalent: Gmail label, Outlook
     category, or IMAP folder/keyword. `ensure_label` returns an opaque id that
     is passed back to `apply_label`.
@@ -58,8 +56,8 @@ class MailProvider(ABC):
 
     @abstractmethod
     def get_profile(self) -> Dict[str, Any]:
-        """Mailbox profile. Must include 'historyId' (the current sync cursor)
-        until the cursor field is renamed provider-neutral."""
+        """Mailbox profile. Must include 'historyId' (the current sync cursor;
+        the key keeps its Gmail name for now, stored in User.sync_cursor)."""
 
     # ── Labelling (non-destructive) ───────────────────────────
     @abstractmethod

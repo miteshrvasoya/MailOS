@@ -63,12 +63,12 @@ def store_raw_emails(
     
     # Check for existing
     for ed in emails_data:
-        gmail_msg_id = ed.get("gmail_message_id")
-        if not gmail_msg_id:
+        provider_msg_id = ed.get("provider_message_id")
+        if not provider_msg_id:
             continue
             
         existing = db.exec(
-            select(EmailInsight).where(EmailInsight.gmail_message_id == gmail_msg_id)
+            select(EmailInsight).where(EmailInsight.provider_message_id == provider_msg_id)
         ).first()
         
         if existing:
@@ -78,7 +78,7 @@ def store_raw_emails(
         # Create new raw insight
         insight = EmailInsight(
             user_id=user.id,
-            gmail_message_id=gmail_msg_id,
+            provider_message_id=provider_msg_id,
             thread_id=ed.get("thread_id"),
             sender=ed.get("sender"),
             subject=ed.get("subject"),
@@ -314,11 +314,11 @@ def _apply_classification_to_insight(
     # Auto-apply logic
     if user.action_mode == "auto_apply" and confidence >= user.confidence_threshold and not insight.is_preview:
         status = "auto_applied"
-        if gmail_service and insight.gmail_message_id:
+        if gmail_service and insight.provider_message_id:
             try:
                 label_name = f"{user.label_prefix}/{assigned_group}"
                 label_id = gmail_service.ensure_label(label_name)
-                gmail_service.apply_label(insight.gmail_message_id, label_id)
+                gmail_service.apply_label(insight.provider_message_id, label_id)
             except Exception as e:
                 logger.warning(f"Auto-apply failed: {e}")
                 status = "failed"
@@ -492,15 +492,15 @@ def process_email_pipeline(
     # Actually, to save space, I will re-implement a cleaner version reusing the new helper
     
     # Create Insight
-    gmail_msg_id = email_data.get("gmail_message_id")
+    provider_msg_id = email_data.get("provider_message_id")
     insight = None
-    if gmail_msg_id:
-        insight = db.exec(select(EmailInsight).where(EmailInsight.gmail_message_id == gmail_msg_id)).first()
+    if provider_msg_id:
+        insight = db.exec(select(EmailInsight).where(EmailInsight.provider_message_id == provider_msg_id)).first()
         
     if not insight:
         insight = EmailInsight(
             user_id=user.id,
-            gmail_message_id=gmail_msg_id,
+            provider_message_id=provider_msg_id,
             thread_id=email_data.get("thread_id"),
             sender=email_data.get("sender"),
             subject=email_data.get("subject"),

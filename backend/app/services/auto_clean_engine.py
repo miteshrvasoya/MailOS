@@ -256,11 +256,11 @@ class AutoCleanWorker:
         success = False
         try:
             if action == "trash":
-                success = gmail.trash_message(email.gmail_message_id)
+                success = gmail.trash_message(email.provider_message_id)
             elif action == "delete":
-                success = gmail.delete_message(email.gmail_message_id)
+                success = gmail.delete_message(email.provider_message_id)
             elif action == "archive":
-                success = gmail.archive_message(email.gmail_message_id)
+                success = gmail.archive_message(email.provider_message_id)
             else:
                 logger.warning(f"AutoCleanWorker: Unknown action '{action}' for email {email.id}")
                 email.clean_action_status = "failed"
@@ -292,7 +292,7 @@ class AutoCleanWorker:
                 prompt_messages=[],
                 temperature=0.0,
                 response_content=f"Auto-clean: {action} email '{email.subject}'",
-                parsed_result={"action": action, "gmail_id": email.gmail_message_id, "result": result},
+                parsed_result={"action": action, "gmail_id": email.provider_message_id, "result": result},
                 finish_reason=None,
                 prompt_tokens=0,
                 completion_tokens=0,

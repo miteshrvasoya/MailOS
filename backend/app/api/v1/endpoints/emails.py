@@ -88,7 +88,7 @@ from app.models.notification import Notification, NotificationCategory, Notifica
 
 class EmailInput(BaseModel):
     user_id: uuid.UUID
-    gmail_message_id: str
+    provider_message_id: str
     thread_id: Optional[str] = None
     sender: str
     subject: str
@@ -113,7 +113,7 @@ def analyze_email(
 
     # Construct dict for pipeline
     email_data = {
-        "gmail_message_id": email_in.gmail_message_id,
+        "provider_message_id": email_in.provider_message_id,
         "thread_id": email_in.thread_id,
         "sender": email_in.sender,
         "subject": email_in.subject,
@@ -154,35 +154,35 @@ def simulate_sync(
     # Generate Mock Emails
     mock_emails = [
         {
-            "gmail_message_id": f"mock_{uuid.uuid4()}",
+            "provider_message_id": f"mock_{uuid.uuid4()}",
             "sender": "recruiter@linkedin.com",
             "subject": "Interview Invitation: Senior Developer",
             "body": "Hi, we'd like to schedule an interview for the Senior Developer role.",
             "sent_at": datetime.utcnow()
         },
         {
-            "gmail_message_id": f"mock_{uuid.uuid4()}",
+            "provider_message_id": f"mock_{uuid.uuid4()}",
             "sender": "billing@aws.com",
             "subject": "Invoice for January 2026",
             "body": "Your invoice for $120.50 is ready. Payment due in 3 days.",
             "sent_at": datetime.utcnow()
         },
         {
-            "gmail_message_id": f"mock_{uuid.uuid4()}",
+            "provider_message_id": f"mock_{uuid.uuid4()}",
             "sender": "newsletter@techcrunch.com",
             "subject": "TechCrunch: Runaway AI",
             "body": "Top stories today: AI startup raises $500M...",
             "sent_at": datetime.utcnow()
         },
         {
-            "gmail_message_id": f"mock_{uuid.uuid4()}",
+            "provider_message_id": f"mock_{uuid.uuid4()}",
             "sender": "alert@bankofamerica.com",
             "subject": "Suspicious Login Detected",
             "body": "We detected a login from a new device. Please verify.",
             "sent_at": datetime.utcnow()
         },
         {
-            "gmail_message_id": f"mock_{uuid.uuid4()}",
+            "provider_message_id": f"mock_{uuid.uuid4()}",
             "sender": "promo@uber.com",
             "subject": "50% off your next 3 rides",
             "body": "Use code RIDE50 to save on your commute.",

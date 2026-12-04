@@ -197,10 +197,10 @@ def _run_fetch_phase(user_id: uuid.UUID, limit: int, mode: str, force_full: bool
         fetch_start = time.time()
 
         # Incremental Sync
-        if user.last_history_id and not force_full:
+        if user.sync_cursor and not force_full:
             try:
-                logger.info(f"[SYNC] Attempting incremental sync (history_id={user.last_history_id})")
-                raw_emails, new_history_id = service.fetch_new_emails(user.last_history_id)
+                logger.info(f"[SYNC] Attempting incremental sync (history_id={user.sync_cursor})")
+                raw_emails, new_history_id = service.fetch_new_emails(user.sync_cursor)
                 sync_type = "incremental"
             except Exception as e:
                 logger.warning(f"[SYNC] Incremental sync failed: {e}. Fallback to full.")
@@ -223,7 +223,7 @@ def _run_fetch_phase(user_id: uuid.UUID, limit: int, mode: str, force_full: bool
         
         # Update User State
         if new_history_id:
-            user.last_history_id = new_history_id
+            user.sync_cursor = new_history_id
         user.last_sync_at = datetime.now(timezone.utc)
         db.add(user)
         db.commit()

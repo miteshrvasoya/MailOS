@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from .rule import Rule
     from .preference import UserIntentPreference
     from .action import EmailAction
-    from .gmail_label import GmailLabel
+    from .mail_label import MailLabel
     from .google_credential import GoogleCredential
     from .category import Category
     from .snoozed_email import SnoozedEmail
@@ -45,7 +45,8 @@ class User(SQLModel, table=True):
     selected_categories: Optional[str] = None # JSON string of selected categories
     
     # Sync State
-    last_history_id: Optional[str] = Field(default=None) # Gmail historyId for incremental sync
+    provider: str = Field(default="gmail")  # Mail provider key (see services/mail_provider.py)
+    sync_cursor: Optional[str] = Field(default=None) # Opaque incremental-sync cursor (Gmail historyId, Graph deltaLink, ...)
     last_sync_at: Optional[datetime] = Field(default=None) # Timestamp of last successful sync
     auto_fetch_enabled: bool = Field(default=True) # Whether background cron should fetch emails
     sync_interval_minutes: int = Field(default=60) # How often to fetch emails (in minutes)
@@ -61,7 +62,7 @@ class User(SQLModel, table=True):
     rules: List["Rule"] = Relationship(back_populates="user")
     intent_preferences: List["UserIntentPreference"] = Relationship(back_populates="user")
     actions: List["EmailAction"] = Relationship(back_populates="user")
-    gmail_labels: List["GmailLabel"] = Relationship(back_populates="user")
+    mail_labels: List["MailLabel"] = Relationship(back_populates="user")
     google_credential: Optional["GoogleCredential"] = Relationship(back_populates="user")
     categories: List["Category"] = Relationship(back_populates="user")
     snoozed_emails: List["SnoozedEmail"] = Relationship(back_populates="user")

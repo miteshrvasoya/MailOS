@@ -47,19 +47,19 @@ def process_push_notification(user_id: uuid.UUID, new_history_id: str):
                 select(GmailWatch).where(GmailWatch.user_id == user_id)
             ).first()
 
-            last_history_id = None
+            sync_cursor = None
             if watch:
-                last_history_id = watch.history_id
-            elif user.last_history_id:
-                last_history_id = user.last_history_id
+                sync_cursor = watch.history_id
+            elif user.sync_cursor:
+                sync_cursor = user.sync_cursor
 
-            if not last_history_id:
+            if not sync_cursor:
                 logger.warning(f"[PUSH] No history_id found for user {user_id}, performing full sync")
                 _full_sync_fallback(user, db)
                 return
 
             # Don't re-process if we've already seen this historyId or a newer one
-            if last_history_id == new_history_id:
+            if sync_cursor == new_history_id:
                 logger.info(f"[PUSH] historyId unchanged for user {user_id}, skipping")
                 return
 
@@ -68,7 +68,7 @@ def process_push_notification(user_id: uuid.UUID, new_history_id: str):
             fetched_history_id = None
 
             try:
-                raw_emails, fetched_history_id = gmail_svc.fetch_new_emails(last_history_id)
+                raw_emails, fetched_history_id = gmail_svc.fetch_new_emails(sync_cursor)
             except HistoryExpiredError:
                 logger.warning(f"[PUSH] History expired for user {user_id}, falling back to full sync")
                 _full_sync_fallback(user, db)
@@ -81,7 +81,7 @@ def process_push_notification(user_id: uuid.UUID, new_history_id: str):
                 return
 
             # ── Idempotency: filter out already-processed messages ──
-            message_ids = [e["gmail_message_id"] for e in raw_emails if e.get("gmail_message_id")]
+            message_ids = [e["provider_message_id"] for e in raw_emails if e.get("provider_message_id")]
             if message_ids:
                 already_processed = set(
                     db.exec(
@@ -96,7 +96,7 @@ def process_push_notification(user_id: uuid.UUID, new_history_id: str):
                     logger.info(f"[PUSH] Skipping {len(already_processed)} already-processed messages")
                     raw_emails = [
                         e for e in raw_emails
-                        if e.get("gmail_message_id") not in already_processed
+                        if e.get("provider_message_id") not in already_processed
                     ]
 
             if not raw_emails:
@@ -124,7 +124,7 @@ def process_push_notification(user_id: uuid.UUID, new_history_id: str):
             # ── Record processed message IDs ──
             now = datetime.now(timezone.utc)
             for email_data in raw_emails:
-                msg_id = email_data.get("gmail_message_id")
+                msg_id = email_data.get("provider_message_id")
                 if msg_id:
                     existing = db.exec(
                         select(ProcessedMessage).where(
@@ -160,7 +160,7 @@ def _update_history_id(db: Session, user: User, watch: GmailWatch | None, histor
         watch.updated_at = datetime.now(timezone.utc)
         db.add(watch)
 
-    user.last_history_id = history_id
+    user.sync_cursor = history_id
     user.last_sync_at = datetime.now(timezone.utc)
     db.add(user)
     db.commit()

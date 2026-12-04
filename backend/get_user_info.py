@@ -11,7 +11,7 @@ def get_user():
             port='5432'
         )
         cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute('SELECT id, email, last_history_id FROM "user" LIMIT 1')
+        cur.execute('SELECT id, email, sync_cursor FROM "user" LIMIT 1')
         user = cur.fetchone()
         cur.close()
         conn.close()
@@ -25,6 +25,6 @@ if __name__ == "__main__":
     if user:
         print(f"USER_ID={user['id']}")
         print(f"EMAIL={user['email']}")
-        print(f"LAST_HISTORY_ID={user['last_history_id']}")
+        print(f"LAST_HISTORY_ID={user['sync_cursor']}")
     else:
         print("No user found")

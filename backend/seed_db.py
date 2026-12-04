@@ -26,7 +26,7 @@ def seed_data():
             emails = [
                 EmailInsight(
                     user_id=user.id,
-                    gmail_message_id=str(uuid.uuid4()),
+                    provider_message_id=str(uuid.uuid4()),
                     sender="noreply@google.com",
                     subject="Security Alert",
                     importance_score=0.95,
@@ -36,7 +36,7 @@ def seed_data():
                 ),
                 EmailInsight(
                     user_id=user.id,
-                    gmail_message_id=str(uuid.uuid4()),
+                    provider_message_id=str(uuid.uuid4()),
                     sender="newsletter@tech.com",
                     subject="Weekly Tech Digest",
                     importance_score=0.2,
@@ -45,7 +45,7 @@ def seed_data():
                 ),
                  EmailInsight(
                     user_id=user.id,
-                    gmail_message_id=str(uuid.uuid4()),
+                    provider_message_id=str(uuid.uuid4()),
                     sender="boss@corp.com",
                     subject="Project Update Needed",
                     importance_score=0.8,

@@ -34,9 +34,9 @@ def sync_user_emails(user: User, db: Session) -> dict:
         sync_type = "full"
 
         # Attempt incremental sync 
-        if user.last_history_id:
+        if user.sync_cursor:
             try:
-                raw_emails, new_history_id = service.fetch_new_emails(user.last_history_id)
+                raw_emails, new_history_id = service.fetch_new_emails(user.sync_cursor)
                 sync_type = "incremental"
             except HistoryExpiredError:
                 logger.warning(f"History expired for user {user.id}, falling back to full sync")
@@ -81,7 +81,7 @@ def sync_user_emails(user: User, db: Session) -> dict:
 
         # Update sync state
         if new_history_id:
-            user.last_history_id = new_history_id
+            user.sync_cursor = new_history_id
         user.last_sync_at = datetime.now(timezone.utc)
         db.add(user)
         db.commit()
