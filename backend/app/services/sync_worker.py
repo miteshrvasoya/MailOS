@@ -4,10 +4,12 @@ Periodically syncs Gmail for all connected users using incremental sync.
 """
 import logging
 from datetime import datetime, timezone, timedelta
+from sqlalchemy import or_
 from sqlmodel import Session, select
 from app.db.session import engine
 from app.models.user import User
 from app.models.google_credential import GoogleCredential
+from app.models.outlook_credential import OutlookCredential
 from app.services.mail_provider import get_provider, HistoryExpiredError
 from app.services.email_processor import store_raw_emails, classify_stored_emails
 from app.services.digest_service import generate_digest
@@ -112,10 +114,16 @@ def run_background_sync():
     logger.info("Background sync starting...")
     
     with Session(engine) as db:
-        # Find all users with Gmail credentials who have auto-fetch enabled
-        stmt = select(User).join(GoogleCredential).where(
+        # Find all users with a connected mailbox (Gmail or Outlook) who have auto-fetch enabled
+        gmail_users = select(GoogleCredential.user_id)
+        outlook_users = select(OutlookCredential.user_id)
+        stmt = select(User).where(
             User.is_active == True,
-            User.auto_fetch_enabled == True
+            User.auto_fetch_enabled == True,
+            or_(
+                (User.provider == "gmail") & User.id.in_(gmail_users),
+                (User.provider == "outlook") & User.id.in_(outlook_users),
+            ),
         )
         users = db.exec(stmt).all()
         

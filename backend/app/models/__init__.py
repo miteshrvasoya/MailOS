@@ -5,6 +5,7 @@ from .preference import UserIntentPreference
 from .action import EmailAction
 from .mail_label import MailLabel
 from .google_credential import GoogleCredential
+from .outlook_credential import OutlookCredential
 from .category import Category
 from .snoozed_email import SnoozedEmail
 from .digest import Digest
@@ -18,7 +19,7 @@ from .processed_message import ProcessedMessage
 # For Alembic/SQLModel to detect
 __all__ = [
     "User", "EmailInsight", "Rule", "UserIntentPreference", 
-    "EmailAction", "MailLabel", "GoogleCredential", 
+    "EmailAction", "MailLabel", "GoogleCredential", "OutlookCredential", 
     "Category", "SnoozedEmail", "Digest", "Notification",
     "AILog", "Task", "AutoCleanRule",
     "GmailWatch", "ProcessedMessage",

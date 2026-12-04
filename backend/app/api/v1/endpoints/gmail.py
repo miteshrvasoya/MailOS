@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from sqlmodel import Session, select
 from app.api import deps
 from app.models.user import User
-from app.services.gmail_service import GmailService, HistoryExpiredError
+from app.services.mail_provider import get_provider, HistoryExpiredError
 from app.services.email_processor import store_raw_emails, classify_stored_emails
 from app.services.digest_mailer import send_digest_email
 from app.models.google_credential import GoogleCredential
@@ -188,8 +188,8 @@ def _run_fetch_phase(user_id: uuid.UUID, limit: int, mode: str, force_full: bool
         if not user:
             raise Exception(f"User {user_id} not found")
 
-        service = GmailService(user, db)
-        sync_manager.set_phase(user_id, "fetching", "Connecting to Gmail...")
+        service = get_provider(user, db)
+        sync_manager.set_phase(user_id, "fetching", "Connecting to your mailbox...")
         
         raw_emails = []
         new_history_id = None
@@ -242,7 +242,7 @@ def _run_classification_phase(user_id: uuid.UUID, limit: int):
         if not user:
             return
 
-        service = GmailService(user, db)
+        service = get_provider(user, db)
 
         # Classify
         logger.info(f"[SYNC] Starting classification phase for {user_id}")

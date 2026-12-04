@@ -19,6 +19,7 @@ from app.api.v1.endpoints import (
     auto_clean,
     webhooks,
     settings,
+    outlook,
 )
 
 api_router = APIRouter()
@@ -41,3 +42,4 @@ api_router.include_router(insights.router, prefix="/insights", tags=["insights"]
 api_router.include_router(auto_clean.router, prefix="/auto-clean-rules", tags=["auto-clean"])
 api_router.include_router(webhooks.router, prefix="/webhooks", tags=["webhooks"])
 api_router.include_router(settings.router, prefix="/settings", tags=["settings"])
+api_router.include_router(outlook.router, prefix="/outlook", tags=["outlook"])

@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_SECRET: Optional[str] = None
     GOOGLE_REDIRECT_URI: Optional[str] = "http://localhost:3000/api/auth/callback/google"
 
+    # Outlook / Microsoft Graph (Azure app registration, delegated permissions)
+    MS_CLIENT_ID: Optional[str] = None
+    MS_CLIENT_SECRET: Optional[str] = None
+    MS_TENANT: str = "common"  # "common" = personal + work/school accounts
+    MS_REDIRECT_URI: Optional[str] = "http://localhost:3000/outlook/callback"
+
     # Google Cloud Pub/Sub (Gmail Push Notifications)
     GOOGLE_CLOUD_PROJECT_ID: Optional[str] = None
     PUBSUB_TOPIC_NAME: str = "mailos-email-events"

@@ -92,8 +92,9 @@ class MailProvider(ABC):
 def _registry() -> Dict[str, type]:
     # Imported lazily to avoid circular imports and optional-dependency cost.
     from app.services.gmail_service import GmailService
+    from app.services.outlook_service import OutlookService
 
-    return {GmailService.name: GmailService}
+    return {GmailService.name: GmailService, OutlookService.name: OutlookService}
 
 
 def get_provider_class(user: User) -> type:
