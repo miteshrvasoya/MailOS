@@ -44,7 +44,11 @@ def upgrade() -> None:
     op.alter_column('autocleanrule', 'conditions',
                existing_type=postgresql.JSON(astext_type=sa.Text()),
                nullable=False)
-    op.add_column('user', sa.Column('enable_label_colors', sa.Boolean(), nullable=False))
+    # c4d5e6f7g8h9 already adds this column, so a fresh replay of the chain used to
+    # fail here with DuplicateColumn. Only add it when it is missing.
+    existing_cols = {c['name'] for c in sa.inspect(op.get_bind()).get_columns('user')}
+    if 'enable_label_colors' not in existing_cols:
+        op.add_column('user', sa.Column('enable_label_colors', sa.Boolean(), server_default='true', nullable=False))
     # ### end Alembic commands ###
 
 
