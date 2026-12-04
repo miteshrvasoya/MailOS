@@ -7,7 +7,7 @@ from app.models.action import EmailAction
 from app.models.email import EmailInsight
 from app.models.user import User
 from app.api.v1.endpoints.feedback import submit_feedback, FeedbackCreate
-from app.services.gmail_service import GmailService
+from app.services.mail_provider import get_provider
 from pydantic import BaseModel
 from datetime import datetime, timedelta
 import uuid
@@ -97,7 +97,7 @@ def approve_action(
         
     # Execute Approval Logic
     try:
-        service = GmailService(current_user, db)
+        service = get_provider(current_user, db)
         label_name = f"{current_user.label_prefix}/{action.suggested_label}"
         gmail_label_id = service.ensure_label(label_name)
 
@@ -250,7 +250,7 @@ def bulk_approve(
         user = current_user
 
         try:
-            service = GmailService(user, db)
+            service = get_provider(user, db)
             label_name = f"{user.label_prefix}/{action.suggested_label}"
             gmail_label_id = service.ensure_label(label_name)
 

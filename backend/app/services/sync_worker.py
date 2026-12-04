@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 from app.db.session import engine
 from app.models.user import User
 from app.models.google_credential import GoogleCredential
-from app.services.gmail_service import GmailService, HistoryExpiredError
+from app.services.mail_provider import get_provider, HistoryExpiredError
 from app.services.email_processor import store_raw_emails, classify_stored_emails
 from app.services.digest_service import generate_digest
 
@@ -28,7 +28,7 @@ def sync_user_emails(user: User, db: Session) -> dict:
     sync_manager.start_sync(user.id, type="background")
     
     try:
-        service = GmailService(user, db)
+        service = get_provider(user, db)
         raw_emails = []
         new_history_id = None
         sync_type = "full"

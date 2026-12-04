@@ -7,7 +7,7 @@ from app.models.task import Task
 from app.core.ai import classify_email, classify_emails_batch
 from app.services.grouping import assign_group
 from app.services.rule_engine import RuleEngine
-from app.services.gmail_service import GmailService
+from app.services.mail_provider import MailProvider, get_provider_class
 from datetime import datetime
 import uuid
 import time
@@ -116,7 +116,7 @@ def classify_stored_emails(
     db: Session,
     user: User,
     limit: int = 50,
-    gmail_service: Optional[GmailService] = None,
+    gmail_service: Optional[MailProvider] = None,
 ) -> BatchStats:
     """
     Phase 2: Classify pending emails from DB using AI.
@@ -250,7 +250,7 @@ def _apply_classification_to_insight(
     user: User,
     insight: EmailInsight,
     ai_result: Dict[str, Any],
-    gmail_service: Optional[GmailService] = None
+    gmail_service: Optional[MailProvider] = None
 ):
     """
     Apply AI results to an existing insight, run rules, create actions.
@@ -380,7 +380,7 @@ def _apply_classification_to_insight(
                         calendar_svc.create_event(
                             summary=f"Task: {new_task.title}",
                             due_date=parsed_due_date,
-                            description=f"Auto-extracted from email: {insight.subject}\n\nLink: https://mail.google.com/mail/u/0/#all/{insight.thread_id if insight.thread_id else ''}"
+                            description=f"Auto-extracted from email: {insight.subject}\n\nLink: {get_provider_class(user).message_url(insight.thread_id or '')}"
                         )
                         
             except Exception as e:
@@ -460,7 +460,7 @@ def process_email_pipeline(
     user: User,
     email_data: Dict[str, Any],
     is_preview: bool = False,
-    gmail_service: Optional[GmailService] = None
+    gmail_service: Optional[MailProvider] = None
 ) -> EmailProcessingResult:
     """
     Legacy pipeline for single email analysis (e.g. from UI testing).

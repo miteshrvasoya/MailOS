@@ -14,7 +14,7 @@ from app.models.user import User
 from app.models.email import EmailInsight
 from app.models.auto_clean_rule import AutoCleanRule
 from app.models.ai_log import AILog
-from app.services.gmail_service import GmailService
+from app.services.mail_provider import MailProvider, get_provider
 
 logger = logging.getLogger(__name__)
 
@@ -206,7 +206,7 @@ class AutoCleanWorker:
                 continue
 
             try:
-                gmail = GmailService(user, self.db)
+                gmail = get_provider(user, self.db)
             except Exception as e:
                 logger.error(f"AutoCleanWorker: Failed to init Gmail for user {user_id}: {e}")
                 for em in user_email_list:
@@ -227,7 +227,7 @@ class AutoCleanWorker:
         logger.info(f"AutoCleanWorker: Done. Stats: {stats}")
         return stats
 
-    def _execute_single(self, email: EmailInsight, gmail: GmailService) -> str:
+    def _execute_single(self, email: EmailInsight, gmail: MailProvider) -> str:
         """Execute action for a single email. Returns status string."""
         # Re-verify: check if the rule is still active
         if email.auto_clean_rule_id:

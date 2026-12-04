@@ -91,8 +91,8 @@ def update_user_settings(
     new_prefix = user.label_prefix
     if settings_in.label_prefix is not None and old_prefix != new_prefix and user.apply_prefix_to_existing:
         try:
-            from app.services.gmail_service import GmailService
-            gmail = GmailService(user, db)
+            from app.services.mail_provider import get_provider
+            gmail = get_provider(user, db)
             result = gmail.rename_label_prefix(old_prefix, new_prefix)
             logger.info(f"Auto-renamed labels for user {user_id}: {result}")
         except Exception as e:
@@ -129,8 +129,8 @@ def rename_label_prefix(
         return RenamePrefixResponse(renamed=0, failed=0, details=["Prefixes are the same"])
 
     try:
-        from app.services.gmail_service import GmailService
-        gmail = GmailService(user, db)
+        from app.services.mail_provider import get_provider
+        gmail = get_provider(user, db)
         result = gmail.rename_label_prefix(req.old_prefix, req.new_prefix)
         return RenamePrefixResponse(**result)
     except Exception as e:

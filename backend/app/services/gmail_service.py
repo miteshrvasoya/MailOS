@@ -8,6 +8,7 @@ from app.models.user import User
 from app.models.google_credential import GoogleCredential
 from app.models.gmail_label import GmailLabel
 from app.core.config import settings
+from app.services.mail_provider import MailProvider, HistoryExpiredError
 import logging
 import email.utils
 import threading
@@ -18,10 +19,11 @@ logger = logging.getLogger(__name__)
 # Max concurrent Gmail API calls
 GMAIL_FETCH_WORKERS = 10
 
-class GmailService:
+class GmailService(MailProvider):
+    name = "gmail"
+
     def __init__(self, user: User, db: Session):
-        self.user = user
-        self.db = db
+        super().__init__(user, db)
         self.thread_local = threading.local()
         try:
             self.creds = self._get_credentials()
@@ -492,7 +494,6 @@ class GmailService:
             logger.error(f"GmailService: Incremental sync failed: {e}")
             raise e
 
-
-class HistoryExpiredError(Exception):
-    """Raised when Gmail history ID is no longer valid."""
-    pass
+    @classmethod
+    def message_url(cls, thread_id: str) -> str:
+        return f"https://mail.google.com/mail/u/0/#all/{thread_id or ''}"
