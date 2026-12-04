@@ -73,6 +73,9 @@ class CallbackRequest(BaseModel):
     code: str
     state: str
     redirect_uri: Optional[str] = None
+    # Must be sent explicitly (after the user confirms) to switch an account that
+    # currently syncs Gmail over to Outlook.
+    replace_gmail: bool = False
 
 
 @router.post("/callback")
@@ -85,14 +88,18 @@ def oauth_callback(
     if not verify_state(req.state, current_user.id):
         raise HTTPException(status_code=400, detail="Invalid or expired OAuth state")
 
-    # One mailbox per user for now: don't silently replace a connected Gmail account.
+    # One mailbox per user for now: never silently switch away from Gmail. This check
+    # runs before the code exchange, so the same code can be re-sent once confirmed.
     has_gmail = db.exec(
         select(GoogleCredential).where(GoogleCredential.user_id == current_user.id)
     ).first()
-    if has_gmail and current_user.provider == "gmail":
+    if has_gmail and current_user.provider == "gmail" and not req.replace_gmail:
         raise HTTPException(
             status_code=409,
-            detail="A Gmail account is already connected. Disconnect it before connecting Outlook.",
+            detail={
+                "code": "gmail_connected",
+                "message": "Gmail is currently connected. Confirm to sync Outlook instead.",
+            },
         )
 
     redirect_uri = req.redirect_uri or settings.MS_REDIRECT_URI
@@ -143,10 +150,11 @@ def get_status(
         select(OutlookCredential).where(OutlookCredential.user_id == current_user.id)
     ).first()
     if not cred:
-        return {"connected": False, "write_access": False, "scopes": [], "email": None}
+        return {"connected": False, "active": False, "write_access": False, "scopes": [], "email": None}
     scopes = cred.scopes.split() if cred.scopes else []
     return {
         "connected": True,
+        "active": current_user.provider == "outlook",
         "write_access": any(s.lower() == "mail.readwrite" for s in scopes),
         "scopes": scopes,
         "email": cred.account_email,

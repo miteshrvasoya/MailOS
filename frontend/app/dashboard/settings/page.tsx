@@ -9,6 +9,7 @@ import { signIn } from 'next-auth/react'
 import { useAuth } from '@/hooks/useAuth'
 import api from '@/lib/api'
 import { trackEvent } from '@/lib/analytics'
+import { OutlookConnection } from '@/components/outlook-connection'
 
 export default function SettingsPage() {
   const { user, userId, signOut } = useAuth()
@@ -217,6 +218,9 @@ export default function SettingsPage() {
               )}
             </div>
           </div>
+
+          {/* Outlook Connection */}
+          <OutlookConnection />
 
           {/* Periodic Auto Fetch */}
           <div className="p-6 flex items-center justify-between hover:bg-accent/10 transition-colors">

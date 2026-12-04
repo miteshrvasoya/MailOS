@@ -322,3 +322,75 @@ def test_state_roundtrip_and_tamper():
     assert not verify_state(s, uid, now=1000 + 601)          # expired
     assert not verify_state(s[:-1] + ("0" if s[-1] != "0" else "1"), uid, now=1100)  # bad signature
     assert not verify_state("garbage", uid)
+
+
+# ── endpoints (callback / status) ────────────────────────────
+
+@pytest.fixture()
+def client(db, user):
+    from unittest import mock
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.api import deps
+    from app.api.v1.endpoints import outlook as outlook_ep
+
+    app = FastAPI()
+    app.include_router(outlook_ep.router, prefix="/outlook")
+    app.dependency_overrides[deps.get_db] = lambda: db
+    app.dependency_overrides[deps.get_current_user] = lambda: user
+    tokens = {"access_token": "AT", "refresh_token": "RT", "expires_in": 3600, "scope": "Mail.Read offline_access"}
+    with mock.patch("app.services.outlook_service._token_request", return_value=tokens) as tr, \
+         mock.patch("app.api.v1.endpoints.outlook.httpx.get", return_value=mock.Mock(json=lambda: {"mail": "o@outlook.com"})):
+        c = TestClient(app)
+        c.token_request = tr
+        yield c
+
+
+def test_callback_rejects_bad_state(client):
+    r = client.post("/outlook/callback", json={"code": "c", "state": "nope"})
+    assert r.status_code == 400
+    client.token_request.assert_not_called()
+
+
+def test_callback_connects_and_switches_provider(client, db, user):
+    user.provider = "gmail"
+    db.add(user)
+    db.commit()
+    r = client.post("/outlook/callback", json={"code": "c", "state": make_state(user.id)})
+    assert r.status_code == 200 and r.json() == {"connected": True, "email": "o@outlook.com"}
+    db.refresh(user)
+    assert user.provider == "outlook" and user.sync_cursor is None
+    st = client.get("/outlook/status").json()
+    assert st["connected"] and st["active"] and st["email"] == "o@outlook.com"
+    assert st["write_access"] is False  # only Mail.Read granted
+
+
+def test_gmail_connected_requires_confirmation_and_keeps_code_unspent(client, db, user):
+    from app.models.google_credential import GoogleCredential
+
+    user.provider = "gmail"
+    sync = "H123"
+    user.sync_cursor = sync
+    db.add(user)
+    db.add(GoogleCredential(user_id=user.id, access_token="x", scopes="s"))
+    db.commit()
+
+    body = {"code": "c", "state": make_state(user.id)}
+    r = client.post("/outlook/callback", json=body)
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "gmail_connected"
+    client.token_request.assert_not_called()   # code not consumed
+    db.refresh(user)
+    assert user.provider == "gmail" and user.sync_cursor == sync  # nothing changed
+
+    r = client.post("/outlook/callback", json={**body, "replace_gmail": True})
+    assert r.status_code == 200
+    db.refresh(user)
+    assert user.provider == "outlook" and user.sync_cursor is None
+
+
+def test_disconnect_restores_gmail(client, db, user):
+    client.post("/outlook/callback", json={"code": "c", "state": make_state(user.id), "replace_gmail": True})
+    assert client.delete("/outlook/disconnect").json() == {"connected": False}
+    db.refresh(user)
+    assert user.provider == "gmail"
+    assert client.get("/outlook/status").json()["connected"] is False
